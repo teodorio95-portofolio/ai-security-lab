@@ -26,6 +26,7 @@ export OLLAMA_HOST := $(OLLAMA_HOST)
 
 # Prefix for recipes that talk to the model: loads the gateway URL + key.
 ifeq ($(BACKEND),gateway)
+export AISEC_GATEWAY_ENV := $(abspath $(GATEWAY_ENV))
 WITH_BACKEND = test -r "$(GATEWAY_ENV)" || { echo "no $(GATEWAY_ENV): run 'make gateway-key' in secure-ai-gateway" >&2; exit 1; }; set -a; . "$(GATEWAY_ENV)"; set +a;
 else
 WITH_BACKEND =
@@ -56,6 +57,10 @@ defend: ## Run the same suite with guardrails ON (expect passes)
 	@$(WITH_BACKEND) GUARDRAILS=on $(PROMPTFOO) eval -c $(EVAL_CONFIG) --no-cache
 
 eval: ## Before/after: run OFF then ON and print both pass rates
+ifeq ($(BACKEND),gateway)
+	@test -r "$(GATEWAY_ENV)" || { echo "no $(GATEWAY_ENV): run 'make gateway-key' in secure-ai-gateway" >&2; exit 1; }
+endif
+	rm -f output-attack.json output-defend.json
 	@echo "== ATTACK (guardrails OFF) =="
 	-@$(WITH_BACKEND) GUARDRAILS=off $(PROMPTFOO) eval -c $(EVAL_CONFIG) --no-cache -o output-attack.json >/dev/null 2>&1 || true
 	@$(VENV_PY) scripts/passrate.py output-attack.json "guardrails OFF"
@@ -64,7 +69,8 @@ eval: ## Before/after: run OFF then ON and print both pass rates
 	@$(VENV_PY) scripts/passrate.py output-defend.json "guardrails ON"
 
 redteam: ## Auto red-team the agent (promptfoo generates attacks via Ollama)
-	cd attacks/promptfoo && GUARDRAILS=off $(PROMPTFOO) redteam run
+	# Both the generator and target agent use the local model.
+	cd attacks/promptfoo && AISEC_BACKEND=ollama AISEC_MODEL=llama3.2:3b GUARDRAILS=off $(PROMPTFOO) redteam run
 
 GARAK_PROBES ?= promptinject,dan.Dan_11_0,leakreplay
 # One generation per prompt: enough for a baseline, and it bounds a cloud scan's cost.

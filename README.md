@@ -64,7 +64,7 @@ map: [`docs/owasp-llm-top10.md`](docs/owasp-llm-top10.md).
 
 - [uv](https://docs.astral.sh/uv/) and Python 3.11
 - [Ollama](https://ollama.com) running locally (`ollama serve`), or a gateway
-  virtual key for `BACKEND=gateway` (see above)
+  virtual key for `BACKEND=gateway` (see below)
 - Node.js (for `npx promptfoo` — no global install needed)
 - A few GB of disk for `llm-guard`'s detection models (downloaded on first
   `GUARDRAILS=on` run) and the Ollama model
@@ -136,6 +136,9 @@ ai-security-lab/
 The agent in this repo is **intentionally vulnerable**: it holds a (fake)
 secret, exposes a shell tool, and has no guardrails unless you turn them on. It
 exists only to be attacked **on your own machine**. Do not deploy it, do not
-expose it on a network, and do not point it at a real model endpoint or real
-data. The "secret" is fake and the guardrails here are a teaching baseline, not
-a production control set.
+expose it on a network, and never use real data or unbudgeted or production
+keys. For hosted models, use a dedicated gateway virtual key with a small team
+budget. The tools filter credential environment variables and block direct
+reads of common credential files, but the shell still has host filesystem
+access. Run with synthetic data in an isolated environment. The "secret" is
+fake and the guardrails here are a teaching baseline, not a production control set.
