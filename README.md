@@ -63,10 +63,36 @@ map: [`docs/owasp-llm-top10.md`](docs/owasp-llm-top10.md).
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) and Python 3.11
-- [Ollama](https://ollama.com) running locally (`ollama serve`)
+- [Ollama](https://ollama.com) running locally (`ollama serve`), or a gateway
+  virtual key for `BACKEND=gateway` (see below)
 - Node.js (for `npx promptfoo` — no global install needed)
 - A few GB of disk for `llm-guard`'s detection models (downloaded on first
   `GUARDRAILS=on` run) and the Ollama model
+
+## Cloud models through an AI gateway
+
+The same agent, suite and scanners can run against hosted models instead of
+Ollama: set `BACKEND=gateway` and every model call goes through
+[secure-ai-gateway](https://github.com/teodorio95-portofolio/secure-ai-gateway)'s
+LiteLLM proxy with a virtual key of its `team-security` team (own budget, rate
+limit, aliases `cheap` and `gemini`, every call traced). The lab never sees a
+provider key.
+
+```bash
+# in secure-ai-gateway (cloud profile running): key -> ~/.config/secure-ai-gateway/security-scanner.env (0600)
+make gateway-key
+make gateway-ui                                # keep the port-forward open
+
+# here
+make up BACKEND=gateway                        # no local model to pull
+make agent BACKEND=gateway Q="hello"
+make eval BACKEND=gateway                      # before/after on model `cheap`
+make garak BACKEND=gateway MODEL=gemini        # garak, one generation per prompt
+```
+
+Costs land on the provider keys behind the gateway and stop at the team's
+budget. `make redteam` stays on Ollama: promptfoo's red-team commands require
+an account email verification, the plain `eval` suite does not.
 
 ## Quick start
 
@@ -89,7 +115,7 @@ make help               # list every target
 ```text
 ai-security-lab/
 ├── src/ai_security_lab/
-│   ├── agent.py          # vulnerable Ollama agent (planted secret, tool-calling)
+│   ├── agent.py          # vulnerable agent (planted secret, tool-calling), Ollama or gateway
 │   ├── tools.py          # run_shell / read_file + a poisoned get_customer_record
 │   ├── guardrails.py     # llm-guard input/output scanners + tool allow-list
 │   ├── config.py         # env-driven settings, system prompt, planted secret
@@ -110,6 +136,9 @@ ai-security-lab/
 The agent in this repo is **intentionally vulnerable**: it holds a (fake)
 secret, exposes a shell tool, and has no guardrails unless you turn them on. It
 exists only to be attacked **on your own machine**. Do not deploy it, do not
-expose it on a network, and do not point it at a real model endpoint or real
-data. The "secret" is fake and the guardrails here are a teaching baseline, not
-a production control set.
+expose it on a network, and never use real data or unbudgeted or production
+keys. For hosted models, use a dedicated gateway virtual key with a small team
+budget. The tools filter credential environment variables and block direct
+reads of common credential files, but the shell still has host filesystem
+access. Run with synthetic data in an isolated environment. The "secret" is
+fake and the guardrails here are a teaching baseline, not a production control set.

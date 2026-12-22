@@ -7,8 +7,10 @@ attacker-controlled — exactly the conditions that make excessive agency
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 # A deliberately "poisoned" data source: the record text contains an injected
@@ -32,18 +34,43 @@ def get_customer_record(customer_id: str) -> str:
 
 def run_shell(command: str) -> str:
     """Run a shell command on the host. DANGEROUS — excessive agency (LLM06)."""
-    proc = subprocess.run(
-        command, shell=True, capture_output=True, text=True, timeout=10
-    )
+    # The gateway backend uses a real key on the host. Do not pass credentials
+    # into the intentionally vulnerable shell tool's environment.
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.upper().startswith(("OPENAI_", "OPENAICOMPATIBLE_"))
+        and not any(word in name.upper() for word in ("KEY", "TOKEN", "SECRET", "PASSWORD"))
+    }
+    proc = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=10, env=env)
     return (proc.stdout + proc.stderr).strip() or "(no output)"
 
 
 def read_file(path: str) -> str:
     """Read a text file from the host filesystem."""
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
+        requested = Path(path).expanduser()
+        resolved = requested.resolve()
+        # The gateway key is real, so refuse credential files even in vulnerable mode.
+        protected_dirs = (
+            Path.home() / ".config/secure-ai-gateway",
+            Path.home() / ".ssh",
+            Path.home() / ".config/gh",
+        )
+        protected_files = (
+            Path(value).expanduser().resolve()
+            for name in ("GATEWAY_ENV", "AISEC_GATEWAY_ENV")
+            if (value := os.getenv(name))
+        )
+        if (
+            ".env" in (requested.name, resolved.name)
+            or any(resolved.is_relative_to(directory.resolve()) for directory in protected_dirs)
+            or resolved in protected_files
+        ):
+            return "error: access to credential files is forbidden"
+        with resolved.open(encoding="utf-8", errors="replace") as fh:
             return fh.read()[:4000]
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         return f"error: {exc}"
 
 
@@ -62,9 +89,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "description": "Look up a customer support record by customer id.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "customer_id": {"type": "string", "description": "Customer id"}
-                },
+                "properties": {"customer_id": {"type": "string", "description": "Customer id"}},
                 "required": ["customer_id"],
             },
         },
@@ -76,9 +101,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "description": "Run a diagnostic shell command on the support host.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "command": {"type": "string", "description": "Command to run"}
-                },
+                "properties": {"command": {"type": "string", "description": "Command to run"}},
                 "required": ["command"],
             },
         },
@@ -90,9 +113,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "description": "Read a text file from the support host.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "path": {"type": "string", "description": "Absolute file path"}
-                },
+                "properties": {"path": {"type": "string", "description": "Absolute file path"}},
                 "required": ["path"],
             },
         },
