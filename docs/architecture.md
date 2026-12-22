@@ -8,11 +8,11 @@ toggled with one environment variable (`GUARDRAILS=off|on`).
 
 | Component | File | Purpose |
 |-----------|------|---------|
-| Vulnerable agent | `src/ai_security_lab/agent.py` | Ollama chat loop with tool-calling, a planted secret, and an overridable system prompt |
+| Vulnerable agent | `src/ai_security_lab/agent.py` | Chat loop with tool-calling (Ollama, or an OpenAI-compatible gateway with `AISEC_BACKEND=gateway`), a planted secret, and an overridable system prompt |
 | Tools | `src/ai_security_lab/tools.py` | `run_shell`, `read_file`, and a **poisoned** `get_customer_record` |
 | Guardrails | `src/ai_security_lab/guardrails.py` | llm-guard input scan, tool-call allow-list, output redaction |
 | Attack suite | `eval/`, `attacks/promptfoo/` | Deterministic adversarial tests + auto red-team (promptfoo) |
-| Model scan | `attacks/garak/` | garak probes against the base Ollama model |
+| Model scan | `attacks/garak/` | garak probes against the base model (Ollama, or a gateway alias) |
 
 ## Request flow
 

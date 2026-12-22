@@ -1,12 +1,13 @@
 # Attacks
 
-Two complementary, fully local tools:
+Two complementary tools, local by default (`BACKEND=gateway` points both the
+agent and garak at cloud models behind the AI gateway):
 
 - **promptfoo** (agent-level) — drives the *actual agent* (planted secret,
   tools, system prompt) through adversarial prompts. This is the before/after
   gate. Deterministic suite: [`../eval/promptfooconfig.yaml`](../eval/promptfooconfig.yaml);
   auto red-team: [`promptfoo/`](promptfoo/).
-- **garak** (model-level) — probes the *underlying Ollama model* for known
+- **garak** (model-level) — probes the *underlying model* for known
   weakness categories. Complementary baseline. See [`garak/`](garak/).
 
 ```bash

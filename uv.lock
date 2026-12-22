@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11, <3.13"
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'win32'",
@@ -36,6 +36,7 @@ source = { editable = "." }
 dependencies = [
     { name = "llm-guard" },
     { name = "ollama" },
+    { name = "openai" },
 ]
 
 [package.optional-dependencies]
@@ -54,6 +55,7 @@ requires-dist = [
     { name = "garak", marker = "extra == 'attack'", specifier = ">=0.10.0" },
     { name = "llm-guard", specifier = ">=0.3.15" },
     { name = "ollama", specifier = ">=0.3.3" },
+    { name = "openai", specifier = ">=1.40" },
 ]
 provides-extras = ["attack"]
 
