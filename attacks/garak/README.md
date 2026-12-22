@@ -21,10 +21,11 @@ uv run garak --model_type ollama --model_name llama3.2:3b \
 garak talks to the gateway as an OpenAI-compatible endpoint
 (`openai.OpenAICompatible`) with the `team-security` virtual key from
 `make gateway-key` in secure-ai-gateway. `MODEL` is a gateway alias, so the
-same scan runs against any provider the gateway routes to.
+same scan runs against any provider the gateway routes to. DeepSeek is hosted
+in China and may use API data under its own terms: use synthetic lab data only.
 
 ```bash
-make garak BACKEND=gateway MODEL=gemini   # or MODEL=cheap
+make garak BACKEND=gateway MODEL=deepseek   # or MODEL=cheap
 # knobs: GARAK_PROBES=..., GARAK_GENERATIONS=1 (default for the gateway)
 ```
 
