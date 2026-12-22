@@ -75,7 +75,7 @@ The same agent, suite and scanners can run against hosted models instead of
 Ollama: set `BACKEND=gateway` and every model call goes through
 [secure-ai-gateway](https://github.com/teodorio95-portofolio/secure-ai-gateway)'s
 LiteLLM proxy with a virtual key of its `team-security` team (own budget, rate
-limit, aliases `cheap` and `gemini`, every call traced). The lab never sees a
+limit, aliases `cheap` and `deepseek`, every call traced). The lab never sees a
 provider key.
 
 ```bash
@@ -87,7 +87,7 @@ make gateway-ui                                # keep the port-forward open
 make up BACKEND=gateway                        # no local model to pull
 make agent BACKEND=gateway Q="hello"
 make eval BACKEND=gateway                      # before/after on model `cheap`
-make garak BACKEND=gateway MODEL=gemini        # garak, one generation per prompt
+make garak BACKEND=gateway MODEL=deepseek        # garak, one generation per prompt
 ```
 
 Costs land on the provider keys behind the gateway and stop at the team's
